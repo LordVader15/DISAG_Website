@@ -1,6 +1,10 @@
 {
   "ExpandedNodes": [
-    ""
+    "",
+    "\\src",
+    "\\src\\udp-collector-dotnet",
+    "\\src\\udp-testdata-dotnet"
   ],
+  "SelectedNode": "\\src\\udp-collector-dotnet\\Program.cs",
   "PreviewInSolutionExplorer": false
 }
