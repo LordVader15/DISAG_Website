@@ -13,10 +13,10 @@ From repository root:
 
 ```bash
 dotnet build src/udp-collector-dotnet
-dotnet run --project src/udp-collector-dotnet -- 7777
+dotnet run --project src/udp-collector-dotnet --
 ```
 
-The first CLI argument is the UDP port (default: 7777).
+The first CLI argument is the UDP port (default: 30169).
 
 Database
 --------

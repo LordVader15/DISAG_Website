@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("udp-collector-dotnet")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+94a65a35ec38cb55291078977fd5c6399a45640b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6326f066af035865460fcd9139846b90b600755d")]
 [assembly: System.Reflection.AssemblyProductAttribute("udp-collector-dotnet")]
 [assembly: System.Reflection.AssemblyTitleAttribute("udp-collector-dotnet")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

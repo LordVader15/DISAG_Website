@@ -6,11 +6,11 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using System.Threading.Tasks;
 
-class Program
+class Collector
 {
     static async Task Main(string[] args)
     {
-        int port = 7777;
+        int port = 30169;
         if (args.Length > 0 && int.TryParse(args[0], out var p)) port = p;
         Console.WriteLine($"Starting UDP collector on port {port}");
 
@@ -27,7 +27,21 @@ class Program
         {
             var res = await udp.ReceiveAsync();
             var text = Encoding.UTF8.GetString(res.Buffer);
-            Console.WriteLine($"[{DateTime.UtcNow:O}] {text}");
+
+            try
+            {
+                using var document = JsonDocument.Parse(text);
+                var root = document.RootElement;
+                var messageType = root.TryGetProperty("MessageType", out var mt) ? mt.GetString() : null;
+                var messageVerb = root.TryGetProperty("MessageVerb", out var mv) ? mv.GetString() : null;
+                var uuid = root.TryGetProperty("UUID", out var id) ? id.GetString() : null;
+                Console.WriteLine($"[{DateTime.UtcNow:O}] {messageType}/{messageVerb} {uuid}: {text}");
+            }
+            catch (JsonException)
+            {
+                Console.WriteLine($"[{DateTime.UtcNow:O}] {text}");
+            }
+
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "INSERT INTO records (received_at, payload) VALUES ($t, $p)";
             cmd.Parameters.AddWithValue("$t", DateTime.UtcNow.ToString("O"));

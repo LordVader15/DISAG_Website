@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("udp-testdata-dotnet")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b16da40534337c6cddfd0eb9077b381ce56fc515")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6326f066af035865460fcd9139846b90b600755d")]
 [assembly: System.Reflection.AssemblyProductAttribute("udp-testdata-dotnet")]
 [assembly: System.Reflection.AssemblyTitleAttribute("udp-testdata-dotnet")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
