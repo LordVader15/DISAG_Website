@@ -5,3 +5,5 @@
 *.suo
 *.specstory/
 
+src/udp-testdata-dotnet/obj/
+src/udp-collector-dotnet/obj/
