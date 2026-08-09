@@ -10,8 +10,31 @@ using DisagWebsite.UdpCollector.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Load appsettings.json from src folder (from project directory, go up one level)
+var srcDirectory = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), ".."));
+var appSettingsPath = Path.Combine(srcDirectory, "appsettings.json");
+builder.Configuration.SetBasePath(srcDirectory);
+builder.Configuration.AddJsonFile(appSettingsPath, optional: false, reloadOnChange: true);
+
+Console.WriteLine($"[Config] Source directory: {srcDirectory}");
+Console.WriteLine($"[Config] AppSettings path: {appSettingsPath}");
+
 var webPort = builder.Configuration.GetValue("WebPort", 5080);
-builder.WebHost.UseUrls($"http://0.0.0.0:{webPort}");
+var databasePath = builder.Configuration.GetValue("DatabasePath", "udp_collector.db");
+
+// Resolve relative database path relative to src directory
+if (!Path.IsPathRooted(databasePath))
+{
+    databasePath = Path.GetFullPath(Path.Combine(srcDirectory, databasePath));
+}
+
+Console.WriteLine($"[Config] Database path from config: {databasePath}");
+Console.WriteLine($"[Config] Resolved database path: {databasePath}");
+
+// Override the configuration with the resolved path
+builder.Configuration["DatabasePath"] = databasePath;
+
+builder.WebHost.UseUrls($"http://localhost:{webPort}");
 
 builder.Services.AddSingleton<InMemoryLaneStateStore>();
 builder.Services.AddSingleton<LiveStateBroadcaster>();
@@ -21,7 +44,7 @@ builder.Services.AddHostedService<UdpBackendHostedService>();
 
 var app = builder.Build();
 
-Console.WriteLine($"Web UI listening on http://0.0.0.0:{webPort}");
+Console.WriteLine($"Web UI listening on http://localhost:{webPort}");
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

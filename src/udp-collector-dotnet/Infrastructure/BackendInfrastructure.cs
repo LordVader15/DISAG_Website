@@ -98,7 +98,17 @@ public sealed class SqliteShotRepository : IShotRepository, IAsyncDisposable
 
     public SqliteShotRepository(string databasePath)
     {
-        _connection = new SqliteConnection($"Data Source={databasePath}");
+        // Ensure the directory exists
+        var directory = Path.GetDirectoryName(databasePath);
+        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var fullPath = Path.GetFullPath(databasePath);
+        Console.WriteLine($"[Database] Using database at: {fullPath}");
+        
+        _connection = new SqliteConnection($"Data Source={fullPath}");
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken)

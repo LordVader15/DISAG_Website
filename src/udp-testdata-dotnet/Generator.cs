@@ -6,22 +6,57 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
 
 class Generator
 {
     static async Task Main(string[] args)
     {
-        string host = "255.255.255.255";
-        int port = 30169;
-        int intervalMs = 500;
-        int count = 0; // 0 = infinite
+        // Load configuration from appsettings.json at src level
+        // From project directory (src/udp-testdata-dotnet), go up one level to reach src/
+        var srcDirectory = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), ".."));
+        var appSettingsPath = Path.Combine(srcDirectory, "appsettings.json");
+        var config = new ConfigurationBuilder()
+            .SetBasePath(srcDirectory)
+            .AddJsonFile(appSettingsPath, optional: false, reloadOnChange: false)
+            .Build();
 
+        var generatorSettings = config.GetSection("GeneratorSettings");
+        
+        string host = generatorSettings["Host"] ?? "255.255.255.255";
+        int port = int.Parse(generatorSettings["Port"] ?? "30169");
+        int intervalMs = int.Parse(generatorSettings["IntervalMs"] ?? "500");
+        int count = int.Parse(generatorSettings["Count"] ?? "0");
+        bool useDatabase = bool.Parse(generatorSettings["UseDatabase"] ?? "false");
+        string? databasePath = generatorSettings["DatabasePath"] ?? config["DatabasePath"] ?? "udp_collector.db";
+
+        // Resolve relative database path relative to src directory
+        if (!Path.IsPathRooted(databasePath))
+        {
+            databasePath = Path.GetFullPath(Path.Combine(srcDirectory, databasePath));
+        }
+
+        // Command-line arguments override config file
         if (args.Length > 0) host = args[0];
         if (args.Length > 1) int.TryParse(args[1], out port);
         if (args.Length > 2) int.TryParse(args[2], out intervalMs);
         if (args.Length > 3) int.TryParse(args[3], out count);
+        if (args.Length > 4 && args[4].Equals("db", StringComparison.OrdinalIgnoreCase))
+        {
+            useDatabase = true;
+            databasePath = args.Length > 5 ? args[5] : databasePath;
+        }
 
         Console.WriteLine($"Sending JSON Live data to {host}:{port} every {intervalMs}ms");
+        if (useDatabase)
+        {
+            Console.WriteLine($"Reading shots from database: {databasePath}");
+        }
+        else
+        {
+            Console.WriteLine("Generating random shots");
+        }
 
         using var udp = new UdpClient();
         udp.EnableBroadcast = true;
@@ -32,6 +67,18 @@ class Generator
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
+        if (useDatabase && databasePath != null)
+        {
+            await SendFromDatabaseAsync(udp, endpoint, options, databasePath, intervalMs, count);
+        }
+        else
+        {
+            await SendRandomDataAsync(udp, endpoint, options, intervalMs, count);
+        }
+    }
+
+    private static async Task SendRandomDataAsync(UdpClient udp, IPEndPoint endpoint, JsonSerializerOptions options, int intervalMs, int count)
+    {
         var rnd = Random.Shared;
         var i = 0;
 
@@ -104,6 +151,61 @@ class Generator
             Console.WriteLine(json);
 
             i++;
+            await Task.Delay(intervalMs);
+        }
+    }
+
+    private static async Task SendFromDatabaseAsync(UdpClient udp, IPEndPoint endpoint, JsonSerializerOptions options, string databasePath, int intervalMs, int count)
+    {
+        await using var connection = new SqliteConnection($"Data Source={databasePath}");
+        await connection.OpenAsync();
+
+        // Get all shots from database
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT payload_json, range_number FROM shots ORDER BY received_at_utc ASC";
+
+        var shots = new List<(string json, int range)>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            var json = reader.GetString(0);
+            var range = reader.GetInt32(1);
+            shots.Add((json, range));
+        }
+
+        if (shots.Count == 0)
+        {
+            Console.WriteLine("No shots found in database.");
+            return;
+        }
+
+        Console.WriteLine($"Found {shots.Count} shots in database. Starting replay...");
+
+        var i = 0;
+        var shotIndex = 0;
+
+        while (count == 0 || i < count)
+        {
+            var (shotJson, range) = shots[shotIndex];
+
+            var message = new
+            {
+                UUID = Guid.NewGuid().ToString().ToUpperInvariant(),
+                MessageType = "Event",
+                MessageVerb = "Shot",
+                Ranges = new[] { range },
+                Sequential = false,
+                Objects = new[] { JsonSerializer.Deserialize<JsonElement>(shotJson) }
+            };
+
+            var json = JsonSerializer.Serialize(message, options);
+            var bytes = Encoding.UTF8.GetBytes(json);
+
+            await udp.SendAsync(bytes, bytes.Length, endpoint);
+            Console.WriteLine($"[Replay {i}] {json}");
+
+            i++;
+            shotIndex = (shotIndex + 1) % shots.Count;
             await Task.Delay(intervalMs);
         }
     }
