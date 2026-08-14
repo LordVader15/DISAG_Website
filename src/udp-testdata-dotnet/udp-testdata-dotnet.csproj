@@ -16,4 +16,8 @@
       <Link>appsettings.json</Link>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <!-- Temporarily exclude Generator.cs so Sender.cs provides the entry point -->
+    <Compile Remove="Generator.cs" />
+  </ItemGroup>
 </Project>

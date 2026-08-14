@@ -6,33 +6,36 @@ namespace DisagWebsite.UdpCollector;
 
 public sealed class Collector
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var port = 30169;
-        if (args.Length > 0 && int.TryParse(args[0], out var parsedPort))
+
+        if (args.Length > 0 &&
+            int.TryParse(args[0], out var parsedPort))
+        {
             port = parsedPort;
+        }
 
-        Console.WriteLine($"Starting UDP listener on port {port}");
+        using var udpClient = new UdpClient(
+            new IPEndPoint(IPAddress.Any, port));
 
-        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        socket.ExclusiveAddressUse = false;
-        socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-        socket.EnableBroadcast = true;
-        socket.Bind(new IPEndPoint(IPAddress.Any, port));
-
-        Console.WriteLine("Listening for UDP packets...");
-
-        var buffer = new byte[4096];
+        Console.WriteLine($"Listening on UDP port {port}");
+        Console.WriteLine("Press Ctrl+C to stop.");
 
         while (true)
         {
-            EndPoint remoteEndPoint = new IPEndPoint(IPAddress.Any, 0);
-            var receivedLength = socket.ReceiveFrom(buffer, ref remoteEndPoint);
+            var result = await udpClient.ReceiveAsync();
 
-            var rawMessage = Encoding.UTF8.GetString(buffer, 0, receivedLength);
-            var remoteAddress = ((IPEndPoint)remoteEndPoint).Address;
+            var rawMessage = Encoding.UTF8.GetString(result.Buffer);
+            var remoteAddress = result.RemoteEndPoint.Address;
 
-            Console.WriteLine($"{DateTime.Now:HH:mm:ss} {remoteAddress}: {rawMessage}");
+            Console.WriteLine(
+                $"{DateTime.Now:HH:mm:ss.fff} " +
+                $"{remoteAddress}:{result.RemoteEndPoint.Port} " +
+                $"({result.Buffer.Length} bytes):");
+
+            Console.WriteLine(rawMessage);
+            Console.WriteLine();
         }
     }
 }
