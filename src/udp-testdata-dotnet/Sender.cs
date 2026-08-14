@@ -8,7 +8,7 @@ public sealed class Sender
 {
     public static void Main(string[] args)
     {
-        var host = "192.168.0.101";
+        var host = "10.0.0.255";
         var port = 30169;
 
         if (args.Length > 0)
