@@ -20,7 +20,7 @@ Console.WriteLine($"[Config] Source directory: {srcDirectory}");
 Console.WriteLine($"[Config] AppSettings path: {appSettingsPath}");
 
 var webPort = builder.Configuration.GetValue("WebPort", 5080);
-var databasePath = builder.Configuration.GetValue("DatabasePath", "udp_collector.db");
+var databasePath = builder.Configuration.GetValue("DatabasePath", "udp_collector.db") ?? "udp_collector.db";
 
 // Resolve relative database path relative to src directory
 if (!Path.IsPathRooted(databasePath))

@@ -1,47 +1,38 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using DisagWebsite.UdpCollector.Application;
-using DisagWebsite.UdpCollector.Infrastructure;
 
 namespace DisagWebsite.UdpCollector;
 
 public sealed class Collector
 {
-    public static async Task Main(string[] args)
+    public static void Main(string[] args)
     {
         var port = 30169;
         if (args.Length > 0 && int.TryParse(args[0], out var parsedPort))
-        {
             port = parsedPort;
-        }
 
-        Console.WriteLine($"Starting UDP collector on port {port}");
-        Console.WriteLine("Workflow: UDP -> parse JSON -> update in-memory state -> persist SQLite -> publish update");
+        Console.WriteLine($"Starting UDP listener on port {port}");
 
-        await using var repository = new SqliteShotRepository("udp_collector.db");
-        await repository.InitializeAsync(CancellationToken.None);
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        socket.ExclusiveAddressUse = false;
+        socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+        socket.EnableBroadcast = true;
+        socket.Bind(new IPEndPoint(IPAddress.Any, port));
 
-        var laneStateStore = new InMemoryLaneStateStore();
-        ILiveUpdatePublisher liveUpdatePublisher = new ConsoleLiveUpdatePublisher();
-        var parser = new JsonLiveMessageParser();
-        var workflow = new ShotWorkflow(parser, laneStateStore, repository, liveUpdatePublisher);
+        Console.WriteLine("Listening for UDP packets...");
 
-        using var udp = new UdpClient(port);
+        var buffer = new byte[4096];
 
         while (true)
         {
-            var received = await udp.ReceiveAsync();
-            var rawMessage = Encoding.UTF8.GetString(received.Buffer);
+            EndPoint remoteEndPoint = new IPEndPoint(IPAddress.Any, 0);
+            var receivedLength = socket.ReceiveFrom(buffer, ref remoteEndPoint);
 
-            try
-            {
-                await workflow.HandleAsync(rawMessage, received.RemoteEndPoint, CancellationToken.None);
-            }
-            catch (Exception exception)
-            {
-                Console.WriteLine($"[{DateTime.UtcNow:O}] Failed to process UDP packet: {exception.Message}");
-            }
+            var rawMessage = Encoding.UTF8.GetString(buffer, 0, receivedLength);
+            var remoteAddress = ((IPEndPoint)remoteEndPoint).Address;
+
+            Console.WriteLine($"{DateTime.Now:HH:mm:ss} {remoteAddress}: {rawMessage}");
         }
     }
 }

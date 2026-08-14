@@ -36,7 +36,7 @@ public sealed class ShotWorkflow : IShotWorkflow
 
         if (envelope.MessageType != MessageType.Event || envelope.MessageVerb != MessageVerb.Shot)
         {
-            Console.WriteLine($"[{receivedAtUtc:O}] Ignored {envelope.MessageType}/{envelope.MessageVerb} from {remoteEndPoint}");
+            Console.WriteLine($"[{receivedAtUtc:O}] Ignored non-shot envelope {envelope.UUID} ({envelope.MessageType}/{envelope.MessageVerb}) from {remoteEndPoint} with {envelope.Objects.Length} object(s)");
             return;
         }
 
@@ -51,6 +51,8 @@ public sealed class ShotWorkflow : IShotWorkflow
                 RemoteEndPoint: remoteEndPoint,
                 Shot: shot,
                 RawPayload: rawMessage), cancellationToken);
+
+            Console.WriteLine($"[{receivedAtUtc:O}] Collected shot {shot.UUID} for range {shot.Range} from {remoteEndPoint} (envelope {envelope.UUID})");
 
             await _publisher.PublishShotAsync(state, cancellationToken);
         }
