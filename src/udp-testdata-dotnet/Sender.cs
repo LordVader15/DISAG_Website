@@ -8,11 +8,11 @@ public sealed class Sender
 {
     public static void Main(string[] args)
     {
-        var broadcastAddress = "192.168.0.255";
+        var host = "192.168.0.101";
         var port = 30169;
 
         if (args.Length > 0)
-            broadcastAddress = args[0];
+            host = args[0];
         if (args.Length > 1 && int.TryParse(args[1], out var parsedPort))
             port = parsedPort;
 
@@ -21,14 +21,13 @@ public sealed class Sender
         var payload = Encoding.UTF8.GetBytes(message);
 
         using var udpClient = new UdpClient();
-        udpClient.EnableBroadcast = true;
-        var endPoint = new IPEndPoint(IPAddress.Parse(broadcastAddress), port);
+        udpClient.Connect(host, port);
 
-        Console.WriteLine($"Broadcasting UDP packet to {broadcastAddress}:{port}");
+        Console.WriteLine($"Sending UDP packet to {host}:{port}");
         Console.WriteLine($"Payload length: {payload.Length} bytes");
 
-        udpClient.Send(payload, payload.Length, endPoint);
+        udpClient.Send(payload, payload.Length);
 
-        Console.WriteLine("Packet broadcast successfully.");
+        Console.WriteLine("Packet sent successfully.");
     }
 }
