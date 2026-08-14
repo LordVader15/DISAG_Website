@@ -9,10 +9,10 @@ public sealed class Collector
     public static async Task Main(string[] args)
     {
         const int port = 30169;
-        var localAddress = IPAddress.Parse("192.168.0.101");
+        var localAddress = IPAddress.Parse("10.0.0.176");
 
         using var udpClient = new UdpClient(
-            new IPEndPoint(localAddress, port));
+            new IPEndPoint(IPAddress.Any, port));
 
         Console.WriteLine(
             $"Listening on {localAddress}:{port}");
