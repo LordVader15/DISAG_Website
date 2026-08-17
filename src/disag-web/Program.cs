@@ -7,6 +7,7 @@ using System.Threading.Channels;
 using DisagWebsite.UdpCollector.Application;
 using DisagWebsite.UdpCollector.Domain;
 using DisagWebsite.UdpCollector.Infrastructure;
+using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -180,7 +181,8 @@ public sealed class UdpBackendHostedService : BackgroundService
 
         var workflow = new ShotWorkflow(_parser, _laneStateStore, repository, _publisher);
 
-        using var udp = new UdpClient(port);
+        using var udp =  new UdpClient(
+            new IPEndPoint(IPAddress.Any, port));;
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -204,6 +206,7 @@ public sealed class UdpBackendHostedService : BackgroundService
             catch (Exception exception)
             {
                 Console.WriteLine($"[{DateTime.UtcNow:O}] Failed to process UDP packet: {exception.Message}");
+                Console.WriteLine($"Raw payload: {rawMessage}");
             }
         }
     }
