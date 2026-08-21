@@ -21,13 +21,17 @@ public sealed class Sender
         var payload = Encoding.UTF8.GetBytes(message);
 
         using var udpClient = new UdpClient();
-        udpClient.Connect(host, port);
+        udpClient.Connect(IPAddress.Any, port);
+        while (true)
+        {
+            Console.WriteLine($"Sending UDP packet to {IPAddress.Any}:{port}");
+            Console.WriteLine($"Payload length: {payload.Length} bytes");
 
-        Console.WriteLine($"Sending UDP packet to {host}:{port}");
-        Console.WriteLine($"Payload length: {payload.Length} bytes");
+            udpClient.Send(payload, payload.Length);
 
-        udpClient.Send(payload, payload.Length);
-
-        Console.WriteLine("Packet sent successfully.");
+            Console.WriteLine("Packet sent successfully.");
+            Thread.Sleep(5000); 
+        }
+        
     }
 }
