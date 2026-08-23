@@ -16,6 +16,14 @@ dotnet run --project src/disag-web
 
 Open the local URL that ASP.NET Core prints in the terminal. The page listens for UDP packets on port `30169` and shows the current lane state live.
 
+ALso if you are not on the shooting range you can use 
+
+```bash
+dotnet run --project src/udp-testdata-dotnet
+```
+
+If there are any missing C# libs just downloaded them from the provided link in the console.
+
 Phone access
 ------------
 

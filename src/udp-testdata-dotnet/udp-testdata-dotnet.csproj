@@ -18,6 +18,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Temporarily exclude Generator.cs so Sender.cs provides the entry point -->
-    <Compile Remove="Generator.cs" />
+    <Compile Remove="Sender.cs" />
   </ItemGroup>
 </Project>
