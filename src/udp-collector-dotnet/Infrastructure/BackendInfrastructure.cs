@@ -61,7 +61,8 @@ public sealed record LaneStateSnapshot(
     int Range,
     Shot LatestShot,
     DateTime ReceivedAtUtc,
-    int ShotCount);
+    int ShotCount,
+    IReadOnlyList<Shot> Shots);
 
 public sealed class InMemoryLaneStateStore : ILaneStateStore
 {
@@ -71,8 +72,13 @@ public sealed class InMemoryLaneStateStore : ILaneStateStore
     {
         var snapshot = _laneStates.AddOrUpdate(
             shot.Range,
-            _ => new LaneStateSnapshot(shot.Range, shot, receivedAtUtc, 1),
-            (_, existing) => new LaneStateSnapshot(shot.Range, shot, receivedAtUtc, existing.ShotCount + 1));
+            _ => new LaneStateSnapshot(shot.Range, shot, receivedAtUtc, 1, [shot]),
+            (_, existing) =>
+            {
+                var shots = existing.Shots.ToList();
+                shots.Add(shot);
+                return new LaneStateSnapshot(shot.Range, shot, receivedAtUtc, existing.ShotCount + 1, shots);
+            });
 
         return snapshot;
     }

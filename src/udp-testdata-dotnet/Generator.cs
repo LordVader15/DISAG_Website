@@ -14,9 +14,35 @@ class Generator
     static async Task Main(string[] args)
     {
         // Load configuration from appsettings.json at src level
-        // From project directory (src/udp-testdata-dotnet), go up one level to reach src/
-        var srcDirectory = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), ".."));
+        // Find the project by walking up from CurrentDirectory until we find src/udp-testdata-dotnet in the path
+        var currentDir = Directory.GetCurrentDirectory();
+        var baseDir = currentDir;
+        for (int i = 0; i < 10; i++)
+        {
+            var testPath = Path.Combine(baseDir, "src", "appsettings.json");
+            if (File.Exists(testPath))
+            {
+                break;
+            }
+            var parent = Directory.GetParent(baseDir);
+            if (parent == null) break;
+            baseDir = parent.FullName;
+        }
+        var srcDirectory = Path.Combine(baseDir, "src");
         var appSettingsPath = Path.Combine(srcDirectory, "appsettings.json");
+        
+        Console.WriteLine($"Loading config from: {appSettingsPath}");
+        Console.WriteLine($"Current directory: {Directory.GetCurrentDirectory()}");
+        Console.WriteLine($"Base directory: {baseDir}");
+        Console.WriteLine($"Src directory resolved to: {srcDirectory}");
+        
+        if (!File.Exists(appSettingsPath))
+        {
+            Console.WriteLine($"ERROR: appsettings.json not found at {appSettingsPath}");
+            Console.WriteLine($"Files in src directory: {string.Join(", ", Directory.GetFiles(srcDirectory))}");
+            throw new FileNotFoundException($"The configuration file 'appsettings.json' was not found", appSettingsPath);
+        }
+        
         var config = new ConfigurationBuilder()
             .SetBasePath(srcDirectory)
             .AddJsonFile(appSettingsPath, optional: false, reloadOnChange: false)
@@ -139,7 +165,7 @@ class Generator
                 UUID = Guid.NewGuid().ToString().ToUpperInvariant(),
                 MessageType = "Event",
                 MessageVerb = "Shot",
-                Ranges = new[] { range },
+                Ranges = range,
                 Sequential = false,
                 Objects = new[] { shot }
             };

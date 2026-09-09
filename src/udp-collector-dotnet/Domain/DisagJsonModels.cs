@@ -64,7 +64,7 @@ public sealed record LiveMessageEnvelope
     public Guid UUID { get; init; }
     public MessageType MessageType { get; init; }
     public MessageVerb MessageVerb { get; init; }
-    public int? Ranges { get; init; }
+    public int[] Ranges { get; init; } = [];
     public bool Sequential { get; init; }
     public JsonElement[] Objects { get; init; } = [];
 }
