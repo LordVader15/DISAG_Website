@@ -22,6 +22,7 @@ Console.WriteLine($"[Config] AppSettings path: {appSettingsPath}");
 
 var webPort = builder.Configuration.GetValue("WebPort", 5080);
 var databasePath = builder.Configuration.GetValue("DatabasePath", "udp_collector.db") ?? "udp_collector.db";
+var customTargetsDirectory = Path.Combine(srcDirectory, "custom-targets");
 
 // Resolve relative database path relative to src directory
 if (!Path.IsPathRooted(databasePath))
@@ -38,6 +39,7 @@ builder.Configuration["DatabasePath"] = databasePath;
 builder.WebHost.UseUrls($"http://localhost:{webPort}");
 
 builder.Services.AddSingleton<InMemoryLaneStateStore>();
+builder.Services.AddSingleton(new CustomTargetCatalog(customTargetsDirectory));
 builder.Services.AddSingleton<LiveStateBroadcaster>();
 builder.Services.AddSingleton<ILiveUpdatePublisher, BroadcastingLiveUpdatePublisher>();
 builder.Services.AddSingleton<IJsonLiveMessageParser, JsonLiveMessageParser>();
@@ -51,6 +53,30 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapGet("/api/state", (InMemoryLaneStateStore stateStore) => Results.Ok(stateStore.GetAll()));
+
+app.MapGet("/api/targets", (CustomTargetCatalog catalog) => Results.Ok(catalog.GetAll()));
+app.MapGet("/api/targets/templates/tic-tac-toe", () => Results.Ok(CustomTargetTemplates.TicTacToe()));
+app.MapGet("/api/targets/templates/random-numbers", (int? count, int? seed) =>
+    Results.Ok(CustomTargetTemplates.RandomNumbers(count ?? 16, seed ?? 12345)));
+app.MapGet("/api/targets/{id}/pdf", (string id, CustomTargetCatalog catalog) =>
+{
+    var target = catalog.Find(id);
+    return target is null
+        ? Results.NotFound()
+        : Results.File(CustomTargetPdf.Render(target), "application/pdf", $"{target.Name}.pdf");
+});
+app.MapPost("/api/targets", (CustomTargetDefinition target, CustomTargetCatalog catalog) =>
+{
+    try
+    {
+        var saved = catalog.Save(target);
+        return Results.Ok(saved);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+});
 
 app.MapGet("/api/live", async (HttpContext context, InMemoryLaneStateStore stateStore, LiveStateBroadcaster broadcaster) =>
 {

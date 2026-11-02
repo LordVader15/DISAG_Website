@@ -38,6 +38,62 @@
       <div id="lanes" class="lanes"></div>
     </section>
 
+    <section class="grid-panel target-editor-panel">
+      <header class="panel-header">
+        <div>
+          <p class="eyebrow">Custom targets</p>
+          <h2>Design, score, and print</h2>
+        </div>
+        <div class="editor-actions">
+          <button id="useStandardTargetButton" type="button">Use standard target</button>
+          <button id="saveTargetButton" type="button">Save target</button>
+          <button id="downloadPdfButton" type="button">Download PDF</button>
+        </div>
+      </header>
+      <div class="target-editor">
+        <div class="editor-controls">
+          <label>
+            Target
+            <select id="targetSelect">
+              <option value="">New custom target</option>
+            </select>
+          </label>
+          <label>
+            Name
+            <input id="targetNameInput" type="text" value="Custom target" maxlength="120" />
+          </label>
+          <div class="editor-row">
+            <label>Width (mm)<input id="targetWidthInput" type="number" min="1" max="1000" value="200" /></label>
+            <label>Height (mm)<input id="targetHeightInput" type="number" min="1" max="1000" value="200" /></label>
+          </div>
+          <div class="editor-row">
+            <button id="ticTacToeButton" type="button">Tic-tac-toe template</button>
+            <button id="randomNumbersButton" type="button">Random numbers</button>
+          </div>
+          <div class="editor-row">
+            <button id="addRectangleButton" type="button">Add scored rectangle</button>
+            <button id="addCircleButton" type="button">Add scored circle</button>
+          </div>
+          <label>
+            Random count
+            <input id="randomCountInput" type="number" min="1" max="100" value="16" />
+          </label>
+          <label>
+            Random seed
+            <input id="randomSeedInput" type="number" value="12345" />
+          </label>
+          <p id="targetEditorStatus" class="editor-status" role="status"></p>
+          <p id="ticTacToeStatus" class="tic-tac-toe-status" role="status"></p>
+        </div>
+        <div class="editor-json">
+          <label for="targetJsonInput">Target JSON (import/export)</label>
+          <textarea id="targetJsonInput" spellcheck="false"></textarea>
+          <button id="applyJsonButton" type="button">Apply JSON to preview</button>
+        </div>
+        <div id="targetPreview" class="target-preview" aria-label="Custom target preview"></div>
+      </div>
+    </section>
+
     <section class="grid-panel history-panel">
       <header class="panel-header">
         <div>
